@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>PSI Monitor — Immich</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0d1117;color:#e6edf3;font-family:'Segoe UI',sans-serif;min-height:100vh}
+
+/* HEADER */
+header{
+  background:linear-gradient(135deg,#161b22,#1f2937);
+  padding:14px 28px;
+  border-bottom:1px solid #30363d;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.header-left{display:flex;align-items:center;gap:12px}
+.header-icon{
+  width:40px;height:40px;
+  background:linear-gradient(135deg,#1f6feb,#388bfd);
+  border-radius:10px;display:flex;align-items:center;justify-content:center;
+  font-size:1.2rem;flex-shrink:0;
+}
+header h1{font-size:1.15rem;color:#e6edf3;font-weight:700}
+header p{font-size:.72rem;color:#8b949e;margin-top:2px}
+.header-right{display:flex;align-items:center;gap:16px}
+.live{display:flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;background:#3fb950;animation:pulso 1.5s infinite}
+@keyframes pulso{0%,100%{opacity:1}50%{opacity:.2}}
+.live span{font-size:.8rem;color:#3fb950;font-weight:600}
+.reloj{font-size:.8rem;color:#8b949e;font-family:monospace}
+.btn-salir{
+  padding:5px 12px;border-radius:6px;border:1px solid #30363d;
+  background:transparent;color:#8b949e;font-size:.75rem;cursor:pointer;
+  transition:all .2s;
+}
+.btn-salir:hover{border-color:#f85149;color:#f85149}
+
+/* BANNER INFO */
+.banner{
+  background:linear-gradient(135deg,rgba(31,111,235,.12),rgba(63,185,80,.08));
+  border-bottom:1px solid #30363d;
+  padding:10px 28px;
+  font-size:.78rem;color:#8b949e;
+  display:flex;align-items:center;gap:8px;
+}
+.banner strong{color:#58a6ff}
+
+/* GRID PRINCIPAL DE TARJETAS */
+.cards-grid{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:12px;
+  padding:16px 28px 0;
+}
+.card{
+  background:#161b22;
+  border:1px solid #30363d;
+  border-radius:12px;
+  padding:16px;
+  position:relative;
+  overflow:hidden;
+  transition:border-color .3s,transform .2s;
+}
+.card:hover{transform:translateY(-2px)}
+.card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+  background:var(--accent,#30363d);border-radius:12px 12px 0 0;
+}
+.card-icon{font-size:1.2rem;margin-bottom:8px}
+.card-label{font-size:.68rem;color:#8b949e;text-transform:uppercase;letter-spacing:.8px}
+.card-valor{font-size:1.7rem;font-weight:700;margin:4px 0;line-height:1}
+.card-sub{font-size:.72rem;color:#8b949e}
+.badge{
+  display:inline-block;padding:2px 8px;border-radius:12px;
+  font-size:.68rem;font-weight:600;margin-top:6px;
+}
+
+/* Colores */
+.c-verde{color:#3fb950} .c-amarillo{color:#d29922} .c-rojo{color:#f85149}
+.c-azul{color:#58a6ff}  .c-morado{color:#a371f7}  .c-cyan{color:#39d353}
+.b-verde{--accent:#3fb950;border-color:#3fb950}
+.b-amarillo{--accent:#d29922;border-color:#d29922}
+.b-rojo{--accent:#f85149;border-color:#f85149}
+.bg-verde{background:rgba(63,185,80,.15);color:#3fb950}
+.bg-amarillo{background:rgba(210,153,34,.15);color:#d29922}
+.bg-rojo{background:rgba(248,81,73,.15);color:#f85149}
+.bg-azul{background:rgba(88,166,255,.15);color:#58a6ff}
+
+/* SEGUNDA FILA DE TARJETAS */
+.cards-grid2{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  gap:12px;
+  padding:12px 28px 0;
+}
+
+/* GRÁFICAS */
+.graficas{
+  display:grid;
+  grid-template-columns:3fr 1fr;
+  gap:12px;
+  padding:12px 28px 16px;
+}
+.panel{
+  background:#161b22;
+  border:1px solid #30363d;
+  border-radius:12px;
+  padding:18px;
+}
+.panel-titulo{
+  font-size:.73rem;color:#8b949e;
+  text-transform:uppercase;letter-spacing:.8px;
+  margin-bottom:14px;
+  display:flex;align-items:center;gap:6px;
+}
+
+/* BARRAS */
+.barra-wrap{margin-bottom:12px}
+.barra-label{display:flex;justify-content:space-between;font-size:.73rem;color:#8b949e;margin-bottom:4px}
+.barra-bg{background:#21262d;border-radius:6px;height:10px;overflow:hidden}
+.barra-fill{height:100%;border-radius:6px;transition:width .6s ease,background .3s}
+
+/* LOG */
+.log{
+  background:#0d1117;border:1px solid #21262d;border-radius:8px;
+  padding:10px;height:200px;overflow-y:auto;
+  font-size:.72rem;font-family:monospace;
+}
+.log div{margin-bottom:2px;line-height:1.4}
+.log .ts{color:#484f58}
+
+/* PANEL LATERAL */
+.panel-lateral{display:flex;flex-direction:column;gap:12px}
+.stat-box{
+  background:#0d1117;border:1px solid #21262d;border-radius:8px;
+  padding:12px;text-align:center;
+}
+.stat-box .s-label{font-size:.68rem;color:#8b949e;text-transform:uppercase;letter-spacing:.6px}
+.stat-box .s-valor{font-size:1.4rem;font-weight:700;margin:4px 0}
+.stat-box .s-sub{font-size:.68rem;color:#484f58}
+
+footer{
+  text-align:center;padding:12px;
+  font-size:.68rem;color:#30363d;
+  border-top:1px solid #21262d;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div class="header-icon">⚡</div>
+    <div>
+      <h1>Monitor de Presión de Memoria — PSI</h1>
+      <p>Proyecto 6 — Sistemas Operativos V Ciclo &nbsp;|&nbsp; Immich + Podman Rootless &nbsp;|&nbsp; AWS EC2</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="live"><div class="dot"></div><span>EN VIVO</span></div>
+    <div class="reloj" id="reloj">--:--:--</div>
+    <button class="btn-salir" onclick="cerrarSesion()">Cerrar sesión</button>
+  </div>
+</header>
+
+<div class="banner">
+  ℹ &nbsp;El <strong>PSI (Pressure Stall Information)</strong> mide cuánto tiempo los procesos esperan por memoria RAM.
+  Sube fotos en Immich y observa cómo el sistema reacciona en tiempo real.
+</div>
+
+<!-- TARJETAS FILA 1: métricas PSI y RAM -->
+<div class="cards-grid">
+  <div class="card b-verde" id="card-some">
+    <div class="card-icon">🔴</div>
+    <div class="card-label">PSI Some avg10</div>
+    <div class="card-valor c-verde" id="val-some">0.00%</div>
+    <div class="card-sub">Procesos esperando memoria</div>
+    <span class="badge bg-verde" id="badge-some">BAJO — Sin presión</span>
+  </div>
+  <div class="card b-verde" id="card-full">
+    <div class="card-icon">🟠</div>
+    <div class="card-label">PSI Full avg10</div>
+    <div class="card-valor c-verde" id="val-full">0.00%</div>
+    <div class="card-sub">Sistema completamente detenido</div>
+    <span class="badge bg-verde" id="badge-full">BAJO — Sin bloqueo</span>
+  </div>
+  <div class="card" style="--accent:#58a6ff;border-color:#58a6ff">
+    <div class="card-icon">🧠</div>
+    <div class="card-label">RAM Disponible</div>
+    <div class="card-valor c-azul" id="val-ram">-- MB</div>
+    <div class="card-sub" id="sub-ram">de -- MB total</div>
+    <span class="badge bg-azul" id="badge-ram">--</span>
+  </div>
+  <div class="card" style="--accent:#a371f7;border-color:#a371f7">
+    <div class="card-icon">📦</div>
+    <div class="card-label">Immich — CPU</div>
+    <div class="card-valor c-morado" id="val-cpu">0.0%</div>
+    <div class="card-sub" id="sub-cpu">Procesamiento del contenedor</div>
+    <span class="badge bg-azul" id="badge-cpu">Normal</span>
+  </div>
+</div>
+
+<!-- TARJETAS FILA 2: métricas secundarias -->
+<div class="cards-grid2">
+  <div class="card" style="--accent:#39d353">
+    <div class="card-label">📷 Fotos en Immich</div>
+    <div class="card-valor c-cyan" id="val-fotos">0</div>
+    <div class="card-sub">Total registradas en la BD</div>
+  </div>
+  <div class="card" style="--accent:#d29922">
+    <div class="card-label">💾 Swap Usado</div>
+    <div class="card-valor c-amarillo" id="val-swap">0 MB</div>
+    <div class="card-sub" id="sub-swap">de 0 MB total</div>
+  </div>
+  <div class="card" style="--accent:#58a6ff">
+    <div class="card-label">📖 Disco — Lectura</div>
+    <div class="card-valor c-azul" id="val-io-lect">0 KB/s</div>
+    <div class="card-sub">Velocidad de lectura</div>
+  </div>
+  <div class="card" style="--accent:#f85149">
+    <div class="card-label">✏ Disco — Escritura</div>
+    <div class="card-valor c-rojo" id="val-io-escr">0 KB/s</div>
+    <div class="card-sub">Velocidad de escritura</div>
+  </div>
+  <div class="card" style="--accent:#3fb950">
+    <div class="card-label">⚠ PSI Máximo (sesión)</div>
+    <div class="card-valor c-verde" id="val-psi-max">0.00%</div>
+    <div class="card-sub">Pico más alto registrado</div>
+  </div>
+</div>
+
+<!-- GRÁFICAS -->
+<div class="graficas">
+  <div class="panel">
+    <div class="panel-titulo">📈 PSI en Tiempo Real — Últimos 60 segundos</div>
+    <canvas id="chart-psi" height="80"></canvas>
+
+    <div style="margin-top:20px">
+      <div class="panel-titulo">🧠 Uso de Recursos del Sistema</div>
+      <div class="barra-wrap">
+        <div class="barra-label"><span>RAM del sistema usada</span><span id="pct-ram">0%</span></div>
+        <div class="barra-bg"><div class="barra-fill" id="fill-ram" style="width:0%;background:#58a6ff"></div></div>
+      </div>
+      <div class="barra-wrap">
+        <div class="barra-label"><span>Swap usado</span><span id="pct-swap">0%</span></div>
+        <div class="barra-bg"><div class="barra-fill" id="fill-swap" style="width:0%;background:#d29922"></div></div>
+      </div>
+      <div class="barra-wrap">
+        <div class="barra-label"><span>CPU Immich</span><span id="pct-cpu">0%</span></div>
+        <div class="barra-bg"><div class="barra-fill" id="fill-cpu" style="width:0%;background:#a371f7"></div></div>
+      </div>
+      <div class="barra-wrap">
+        <div class="barra-label"><span>Presión PSI Some</span><span id="pct-some">0.00%</span></div>
+        <div class="barra-bg"><div class="barra-fill" id="fill-some" style="width:0%;background:#3fb950"></div></div>
+      </div>
+      <div class="barra-wrap">
+        <div class="barra-label"><span>Presión PSI Full</span><span id="pct-full">0.00%</span></div>
+        <div class="barra-bg"><div class="barra-fill" id="fill-full" style="width:0%;background:#3fb950"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel-lateral">
+    <div class="panel">
+      <div class="panel-titulo">📋 Registro en Vivo</div>
+      <div class="log" id="log"></div>
+    </div>
+    <div class="panel">
+      <div class="panel-titulo">🖥 Estado del Servidor</div>
+      <div class="stat-box">
+        <div class="s-label">Tiempo activo</div>
+        <div class="s-valor c-azul" id="val-uptime">00:00:00</div>
+        <div class="s-sub">Dashboard en línea</div>
+      </div>
+      <div class="stat-box" style="margin-top:8px">
+        <div class="s-label">Usuarios conectados</div>
+        <div class="s-valor c-verde" id="val-conexiones">1</div>
+        <div class="s-sub">Viendo este dashboard</div>
+        <div id="lista-usuarios" style="margin-top:8px;text-align:left"></div>
+      </div>
+      <div class="stat-box" style="margin-top:8px">
+        <div class="s-label">Límite de RAM Immich</div>
+        <div class="s-valor c-morado" id="val-limite" style="font-size:1rem;padding-top:4px">--</div>
+        <div class="s-sub">memory.high configurado</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Actualización cada 2 segundos &nbsp;|&nbsp; Fuente: /proc/pressure/memory &nbsp;|&nbsp;
+  AWS EC2 &nbsp;|&nbsp; Proyecto Sistemas Operativos V Ciclo
+</footer>
+
+<script>
+// Verificar login
+if(!localStorage.getItem("psi_token")){
+  window.location.href="/login";
+}
+
+var MAX=30, labels=[], dSome=[], dFull=[];
+var chart=new Chart(document.getElementById("chart-psi").getContext("2d"),{
+  type:"line",
+  data:{labels:labels,datasets:[
+    {label:"PSI some_avg10 (%)",data:dSome,borderColor:"#d29922",backgroundColor:"rgba(210,153,34,.12)",borderWidth:2,pointRadius:2,tension:.4,fill:true},
+    {label:"PSI full_avg10 (%)",data:dFull,borderColor:"#f85149",backgroundColor:"rgba(248,81,73,.12)",borderWidth:2,pointRadius:2,tension:.4,fill:true}
+  ]},
+  options:{responsive:true,animation:{duration:300},
+    plugins:{
+      legend:{labels:{color:"#8b949e",font:{size:11}}},
+      tooltip:{mode:"index",intersect:false,callbacks:{label:function(c){return " "+c.dataset.label+": "+c.parsed.y.toFixed(2)+"%"}}}
+    },
+    scales:{
+      x:{ticks:{color:"#8b949e",font:{size:9},maxTicksLimit:10},grid:{color:"#21262d"}},
+      y:{ticks:{color:"#8b949e",font:{size:10},callback:function(v){return v.toFixed(1)+"%"}},grid:{color:"#21262d"},min:0,suggestedMax:5}
+    }
+  }
+});
+
+function getColor(v){
+  if(v<2) return["c-verde","b-verde","bg-verde","BAJO — Sin presión"];
+  if(v<10) return["c-amarillo","b-amarillo","bg-amarillo","MEDIO — Presión moderada"];
+  return["c-rojo","b-rojo","bg-rojo","ALTO — Presión crítica"];
+}
+
+function addLog(msg,c){
+  var el=document.getElementById("log"),d=document.createElement("div");
+  var h=new Date().toLocaleTimeString("es-PE");
+  d.innerHTML="<span class=\"ts\">["+h+"]</span> <span style=\"color:"+(c||"#7ee787")+"\">"+msg+"</span>";
+  el.appendChild(d);el.scrollTop=el.scrollHeight;
+  if(el.children.length>100)el.removeChild(el.firstChild);
+}
+
+function cerrarSesion(){
+  localStorage.removeItem("psi_token");
+  window.location.href="/login";
+}
+
+var proto=location.protocol==="https:"?"wss":"ws";
+var ws=new WebSocket(proto+"://"+location.host+"/ws");
+
+ws.onopen=function(){
+  addLog("Conexion WebSocket establecida","#3fb950");
+  var correo=localStorage.getItem("psi_correo")||"Anonimo";
+  ws.send(JSON.stringify({tipo:"identificacion",correo:correo}));
+}
+
+ws.onmessage=function(e){
+  var d=JSON.parse(e.data);
+  document.getElementById("reloj").textContent=d.ts;
+
+  // PSI
+  var cS=getColor(d.psi_some), cF=getColor(d.psi_full);
+  document.getElementById("val-some").className="card-valor "+cS[0];
+  document.getElementById("val-some").textContent=d.psi_some.toFixed(2)+"%";
+  document.getElementById("badge-some").className="badge "+cS[2];
+  document.getElementById("badge-some").textContent=cS[3];
+  document.getElementById("card-some").className="card "+cS[1];
+
+  document.getElementById("val-full").className="card-valor "+cF[0];
+  document.getElementById("val-full").textContent=d.psi_full.toFixed(2)+"%";
+  document.getElementById("badge-full").className="badge "+cF[2];
+  document.getElementById("badge-full").textContent=cF[3];
+  document.getElementById("card-full").className="card "+cF[1];
+
+  // PSI max
+  document.getElementById("val-psi-max").textContent=d.psi_max.toFixed(2)+"%";
+
+  // RAM
+  document.getElementById("val-ram").textContent=d.ram_disp.toLocaleString()+" MB";
+  document.getElementById("sub-ram").textContent="de "+d.ram_total.toLocaleString()+" MB total";
+  var pctRam=Math.round(d.ram_usada/d.ram_total*100)||0;
+  document.getElementById("badge-ram").textContent=pctRam+"% usado";
+  document.getElementById("pct-ram").textContent=pctRam+"%";
+  document.getElementById("fill-ram").style.width=pctRam+"%";
+  document.getElementById("fill-ram").style.background=pctRam>80?"#f85149":pctRam>60?"#d29922":"#58a6ff";
+
+  // Swap
+  document.getElementById("val-swap").textContent=d.swap_usado.toLocaleString()+" MB";
+  document.getElementById("sub-swap").textContent="de "+d.swap_total.toLocaleString()+" MB total";
+  var pctSwap=d.swap_total>0?Math.round(d.swap_usado/d.swap_total*100):0;
+  document.getElementById("pct-swap").textContent=pctSwap+"%";
+  document.getElementById("fill-swap").style.width=pctSwap+"%";
+  document.getElementById("fill-swap").style.background=pctSwap>50?"#f85149":"#d29922";
+
+  // CPU
+  document.getElementById("val-cpu").textContent=d.cpu_pct.toFixed(1)+"%";
+  document.getElementById("pct-cpu").textContent=d.cpu_pct.toFixed(1)+"%";
+  document.getElementById("fill-cpu").style.width=Math.min(d.cpu_pct,100)+"%";
+  document.getElementById("fill-cpu").style.background=d.cpu_pct>80?"#f85149":d.cpu_pct>40?"#d29922":"#a371f7";
+  document.getElementById("badge-cpu").textContent=d.cpu_pct>80?"Alto":d.cpu_pct>40?"Moderado":"Normal";
+
+  // Disco IO
+  document.getElementById("val-io-lect").textContent=d.io_lectura_kb.toLocaleString()+" KB/s";
+  document.getElementById("val-io-escr").textContent=d.io_escritura_kb.toLocaleString()+" KB/s";
+
+  // Fotos
+  document.getElementById("val-fotos").textContent=d.fotos.toLocaleString();
+
+  // PSI barras
+  var pS=Math.min(d.psi_some*5,100);
+  var pF=Math.min(d.psi_full*5,100);
+  document.getElementById("pct-some").textContent=d.psi_some.toFixed(2)+"%";
+  document.getElementById("fill-some").style.width=pS+"%";
+  document.getElementById("fill-some").style.background=cS[0]==="c-rojo"?"#f85149":cS[0]==="c-amarillo"?"#d29922":"#3fb950";
+  document.getElementById("pct-full").textContent=d.psi_full.toFixed(2)+"%";
+  document.getElementById("fill-full").style.width=pF+"%";
+  document.getElementById("fill-full").style.background=cF[0]==="c-rojo"?"#f85149":cF[0]==="c-amarillo"?"#d29922":"#3fb950";
+
+  // Estado servidor
+  document.getElementById("val-uptime").textContent=d.uptime;
+  document.getElementById("val-conexiones").textContent=d.conexiones;
+  var lista=document.getElementById("lista-usuarios");
+  lista.innerHTML="";
+  (d.usuarios||[]).forEach(function(u){
+    var div=document.createElement("div");
+    div.style.cssText="font-size:.68rem;color:#58a6ff;padding:2px 0;border-bottom:1px solid #21262d;word-break:break-all";
+    div.textContent="• "+u;
+    lista.appendChild(div);
+  });
+  document.getElementById("val-limite").textContent=d.limite;
+
+  // Gráfica
+  labels.push(d.ts); dSome.push(d.psi_some); dFull.push(d.psi_full);
+  if(labels.length>MAX){labels.shift();dSome.shift();dFull.shift();}
+  chart.update();
+
+  // Log automático
+  if(d.psi_some>10) addLog("PSI Some ALTO: "+d.psi_some.toFixed(2)+"% — presion critica detectada","#f85149");
+  else if(d.psi_some>2) addLog("PSI Some moderado: "+d.psi_some.toFixed(2)+"%","#d29922");
+  if(d.swap_usado>100) addLog("Swap en uso: "+d.swap_usado+" MB — sistema usando disco como RAM","#d29922");
+  if(d.fotos>0 && d.fotos%10===0) addLog("Immich tiene "+d.fotos+" fotos registradas","#39d353");
+};
+
+ws.onclose=function(){
+  addLog("Conexion perdida — reconectando en 5s...","#f85149");
+  setTimeout(function(){location.reload();},5000);
+}
+</script>
+</body>
+</html>
